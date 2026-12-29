@@ -46,3 +46,7 @@ React, TypeScript, Vite, Tailwind CSS, and cubejs.
 ## Tests
 
 The AppDeploy QA workflow definitions are in `tests/tests.json`. Verify a solved cube, generate and solve a scramble, navigate the solution, and confirm invalid sticker counts are rejected.
+
+## Solver guide
+
+See [TwistLab Rubik's Cube Solver guide](docs/TwistLab-Rubiks-Cube-Solver.md) for app features, notation, Vercel deployment, and local development.
