@@ -49,3 +49,7 @@ Set `GEMINI_API_KEY` in a local `.env.local` file for local API testing. Do not 
 ## Tech stack
 
 React, TypeScript, Vite, Tailwind CSS, Lucide icons, Vercel Functions, and the Gemini API.
+
+## Deployment guide
+
+See [Vercel deployment guide](docs/AI-Developer-Hub-Vercel-Deployment.md) for branch-specific Vercel setup, API configuration, and local development instructions.
