@@ -6,13 +6,9 @@
 [![README Generator (AI Developer Hub)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator.yml)
 [![Sync feature flags lockfile](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/sync-feature-flags-lockfile.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/sync-feature-flags-lockfile.yml)
 [![Deploy Vercel](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/vercel-deploy.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/vercel-deploy.yml)
-
-
-
-A React and TypeScript workspace for common software-development tasks, with a Gemini-powered serverless API. This branch (`deploy-vercel`) targets the live application deployment.
-
-- **Live application:** [ai-developer-hub-ashy.vercel.app](https://ai-developer-hub-ashy.vercel.app/)
-- **Source branch:** [`deploy-vercel`](https://github.com/Error-cracker-1/AI-Developer-Hub/tree/deploy-vercel)
+[![README Generator (AI Developer Hub)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator-ai-hub.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator-ai-hub.yml)
+[![README Generator (TwistLab)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator-twistlab.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/readme-generator-twistlab.yml)
+[![TwistLab Tags and Releases](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/twistlab-tags-and-releases.yml/badge.svg?branch=deploy-vercel)](https://github.com/Error-cracker-1/AI-Developer-Hub/actions/workflows/twistlab-tags-and-releases.yml)
 
 ## Features
 
@@ -69,14 +65,17 @@ React, TypeScript, Vite, Tailwind CSS, Lucide icons, Vercel Functions, and the G
 ## Deployment guide
 
 See [Vercel deployment guide](docs/AI-Developer-Hub-Vercel-Deployment.md) for branch-specific Vercel setup, API configuration, and local development instructions.
+
 # AI-Developer-Hub
 An AppDeploy App From ChatGPT connector
 
 ## Project guides
 
-This repository contains two Vercel applications on separate branches:
+This repository contains two separately deployed Vercel applications. Each application is developed on its own branch and has a dedicated setup and deployment guide.
 
-- [AI Developer Hub — Vercel deployment](docs/AI-Developer-Hub-Vercel-Deployment.md)
-- [TwistLab — Rubik's Cube Solver](docs/TwistLab-Rubiks-Cube-Solver.md)
+| Application | Branch | Live site | Guide |
+| --- | --- | --- | --- |
+| AI Developer Hub | [`deploy-vercel`](https://github.com/Error-cracker-1/AI-Developer-Hub/tree/deploy-vercel) | [ai-developer-hub-ashy.vercel.app](https://ai-developer-hub-ashy.vercel.app/) | [Deployment guide](docs/AI-Developer-Hub-Vercel-Deployment.md) |
+| TwistLab — Rubik's Cube Solver | [`rubics-cube-solver`](https://github.com/Error-cracker-1/AI-Developer-Hub/tree/rubics-cube-solver) | [rubicscubesolver.vercel.app](https://rubicscubesolver.vercel.app/) | [Solver guide](docs/TwistLab-Rubiks-Cube-Solver.md) |
 
-See the [project guide index](docs/README.md) for live links and branch references.
+The applications share a repository but should be configured as separate Vercel projects, each tracking its corresponding production branch.
