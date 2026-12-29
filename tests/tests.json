@@ -1,74 +1,84 @@
 [
   {
-    "name": "Generate a coding response",
+    "name": "Solved cube has no fake moves",
     "sanity": true,
     "viewport": "desktop",
     "covers": [
-      "AI coding assistant",
-      "backend AI generation",
-      "language-aware prompts",
-      "render generated output"
+      "solved state detection",
+      "solver initialization",
+      "zero move solution"
     ],
-    "description": "Verifies a user can submit a coding task and receive a visible AI-generated result.",
+    "description": "Verifies the solved default cube is accepted and does not invent moves.",
     "steps": [
-      "Choose Python as the language and Explain code as the mode",
-      "Enter a short code snippet or question",
-      "Submit the task"
+      "Open TwistLab",
+      "Press Solve cube"
     ],
-    "expected": "A generated response appears in the result panel, and the form remains usable."
+    "expected": "The app reports the cube is already solved and displays no fake sequence."
   },
   {
-    "name": "Validate empty coding requests",
+    "name": "Scramble and verify a solution",
+    "viewport": "desktop",
+    "covers": [
+      "random scramble",
+      "two-phase solver",
+      "solution verification",
+      "algorithm output"
+    ],
+    "description": "Verifies a generated scramble can be solved and the output is checked against the solved state.",
+    "steps": [
+      "Press Scramble",
+      "Press Solve cube and wait for solver preparation"
+    ],
+    "expected": "A move list appears, the full algorithm is available, and no validation error is shown."
+  },
+  {
+    "name": "Paint stickers in 3D and flat net",
+    "viewport": "desktop",
+    "covers": [
+      "3D sticker picking",
+      "sticker net editing",
+      "fixed centers",
+      "undo editing"
+    ],
+    "description": "Checks stickers can be edited from the interactive canvas and the flat net, with undo available.",
+    "steps": [
+      "Tap a non-center sticker in the 3D cube",
+      "Use Undo edit",
+      "Tap a non-center sticker in the flat net"
+    ],
+    "expected": "Sticker colors update, centers remain fixed, and undo restores the prior cube state."
+  },
+  {
+    "name": "Camera color assist and mobile layout",
     "viewport": "mobile",
-    "covers": ["empty-input validation", "mobile coding assistant workflow"],
-    "description": "Verifies an empty request is blocked with a clear message on a mobile-sized screen.",
-    "steps": [
-      "Open the AI workspace on mobile",
-      "Leave the task field empty",
-      "Press Generate"
+    "covers": [
+      "camera permission feedback",
+      "face selection",
+      "local color sampling",
+      "responsive layout"
     ],
-    "expected": "A visible validation message appears and no AI request is submitted."
+    "description": "Checks the camera flow is usable on mobile and has a manual fallback.",
+    "steps": [
+      "Open TwistLab on a secure camera-capable browser",
+      "Open camera and allow access",
+      "Choose a face and capture colors",
+      "Review the flat sticker map"
+    ],
+    "expected": "The chosen face is updated locally with a reminder to review detected colors; camera failure explains manual entry."
   },
   {
-    "name": "Save and remove a project",
-    "viewport": "desktop",
+    "name": "Reject invalid cube sticker counts",
+    "viewport": "mobile",
     "covers": [
-      "project organizer create",
-      "project organizer delete",
-      "local persistence"
+      "color-count validation",
+      "center validation",
+      "invalid cube guardrail"
     ],
-    "description": "Verifies projects can be saved, remain after reload, and can be removed.",
+    "description": "Confirms invalid sticker arrangements are not passed to the solver.",
     "steps": [
-      "Open Projects",
-      "Add a project with a name and language",
-      "Refresh the page and remove the project"
+      "Change a non-center sticker",
+      "Press Solve cube"
     ],
-    "expected": "The saved project is present after reload and disappears after removal."
-  },
-  {
-    "name": "Copy or recover from an AI error",
-    "viewport": "desktop",
-    "covers": [
-      "copy generated output",
-      "AI backend error handling",
-      "retry workflow"
-    ],
-    "description": "Verifies generated output has a copy action and an unsuccessful generation shows a recoverable error.",
-    "qa_faults": [
-      {
-        "method": "POST",
-        "path": "/api/assist",
-        "status": 500,
-        "body_json": {
-          "error": "simulated_failure"
-        }
-      }
-    ],
-    "steps": [
-      "Submit a coding task",
-      "When a response appears, use Copy",
-      "Submit another task while the service returns a simulated error"
-    ],
-    "expected": "The result can be copied, and a visible error message offers the user a way to retry."
+    "expected": "A visible validation message reports incorrect counts or centers and no solution is shown."
   }
 ]
