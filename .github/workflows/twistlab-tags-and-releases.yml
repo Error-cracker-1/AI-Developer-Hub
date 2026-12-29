@@ -117,6 +117,7 @@ jobs:
           ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || (github.event_name == 'workflow_dispatch' && 'rubiks-cube-solver' || github.ref) }}
           fetch-depth: 0
           persist-credentials: true
+          persist-credentials: false
 
       - name: Resolve version, model, and release source
         id: meta
@@ -209,6 +210,8 @@ jobs:
             else
               git tag -a "$TAG_NAME" "$SOURCE_SHA" -m "$APP $TAG_NAME"
               git push origin "refs/tags/$TAG_NAME"
+              AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\\n')"
+              git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin "refs/tags/$TAG_NAME"
             fi
             echo "release_level=automatic" >> "$GITHUB_OUTPUT"
             echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
@@ -312,6 +315,10 @@ jobs:
             # Restore a canonical HTTPS remote after the PR-ref checkout; never embed
             # Markdown/link syntax or trailing slash in the remote URL.
             git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+              AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\\n')"
+              git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin "refs/tags/$TAG_NAME"
+            fi
+            git checkout --detach "$TARGET_SHA"
             echo "release_level=comparison" >> "$GITHUB_OUTPUT"
             echo "source_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
             echo "compare_base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
@@ -387,6 +394,19 @@ jobs:
               exit 1
             fi
 
+            SOURCE_SHA="$(git rev-parse HEAD)"
+            if ! git merge-base --is-ancestor "$SOURCE_SHA" "origin/$PRODUCTION_BRANCH"; then
+              echo "::error::Merged PR commit is not present on $PRODUCTION_BRANCH."
+              exit 1
+            fi
+
+            BASE_SHA="$(git rev-parse "$SOURCE_SHA^1")"
+            PREVIOUS_VERSION="$(git show "$BASE_SHA:package.json" | jq -r '.version // empty')"
+            PACKAGE_VERSION="$(git show "$SOURCE_SHA:package.json" | jq -r '.version // empty')"
+            if [[ ! "$PREVIOUS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Both the previous and new package.json versions must use X.Y.Z semver."
+              exit 1
+            fi
             IFS='.' read -r MAJOR MINOR PATCH <<< "$PREVIOUS_VERSION"
             case "$LEVEL" in
               major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
@@ -420,6 +440,10 @@ jobs:
               exit 1
             fi
 
+            if [[ "$PACKAGE_VERSION" != "$EXPECTED_VERSION" ]]; then
+              echo "::error::The $LEVEL label requires package.json version $EXPECTED_VERSION, but found $PACKAGE_VERSION."
+              exit 1
+            fi
             LATEST_TAG="$(git tag --merged "$SOURCE_SHA" --list "${TAG_PREFIX}"'*' | sort -V | tail -n 1 || true)"
             if [[ -n "$LATEST_TAG" ]]; then
               LATEST_VERSION="${LATEST_TAG#${TAG_PREFIX}}"
@@ -429,6 +453,7 @@ jobs:
               fi
               if [[ "$(printf '%s\n' "$LATEST_VERSION" "$PREVIOUS_VERSION" | sort -V | tail -n 1)" != "$PREVIOUS_VERSION" ]]; then
                 echo "::error::Previous package version $PREVIOUS_VERSION is behind latest release tag $LATEST_TAG."
+                echo "::error::package.json version $PREVIOUS_VERSION is behind the latest release tag $LATEST_TAG. Reconcile versions before releasing."
                 exit 1
               fi
             fi
@@ -448,6 +473,11 @@ jobs:
             echo "release_level=$LEVEL" >> "$GITHUB_OUTPUT"
             echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
             echo "compare_base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+              AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\\n')"
+              git -c http.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin "refs/tags/$TAG_NAME"
+            fi
+            echo "release_level=$LEVEL" >> "$GITHUB_OUTPUT"
+            echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
             TAG_NAME="${INPUT_TAG:-$EVENT_REF}"
@@ -533,6 +563,7 @@ jobs:
           echo "zip_path=$ZIP" >> "$GITHUB_OUTPUT"
 
       - name: Generate detailed, evidence-based release notes
+      - name: Generate evidence-based release notes
         if: steps.meta.outputs.should_release == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -545,6 +576,7 @@ jobs:
           APP: "TwistLab"
           PRODUCTION_BRANCH: "rubiks-cube-solver"
           GH_TOKEN: ${{ github.token }}
+          APP: "TwistLab"
         shell: bash
         run: |
           set -euo pipefail
@@ -599,6 +631,27 @@ jobs:
               '' 'Commits and commit bodies:' "$COMMITS" '' 'Changed files (status and path):' "$FILE_CHANGES" '' 'Change statistics:' "$CHANGES")"
             jq -n --arg prompt "$PROMPT" '{contents:[{parts:[{text:$prompt}]}],generationConfig:{responseMimeType:"application/json"}}' > "$RUNNER_TEMP/request.json"
             CODE="$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' -H 'Content-Type: application/json' -X POST "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent?key=$API_KEY" --data-binary @"$RUNNER_TEMP/request.json" || true)"
+          if [[ -n "$COMPARE_BASE_SHA" ]]; then
+            COMMITS="$(git log --pretty=format:'- %s (%h)' "$COMPARE_BASE_SHA"..HEAD -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+            CHANGES="$(git diff --stat "$COMPARE_BASE_SHA"..HEAD -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+          else
+            PREVIOUS_TAG="$(git tag --merged HEAD --sort=-version:refname | grep -E "^$TAG_PREFIX[0-9]+\\.[0-9]+\\.[0-9]+$" | grep -Fxv "$TAG_NAME" | head -n 1 || true)"
+            if [[ -n "$PREVIOUS_TAG" ]]; then
+              COMMITS="$(git log --pretty=format:'- %s (%h)' "$PREVIOUS_TAG"..HEAD -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+              CHANGES="$(git diff --stat "$PREVIOUS_TAG"..HEAD -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+            else
+              COMMITS="$(git log --pretty=format:'- %s (%h)' -n 40 -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+              CHANGES="$(git show --stat --oneline --summary HEAD -- "${PROJECT_PATHS[@]}" "${EXCLUDE_PATHS[@]}")"
+            fi
+          fi
+          [[ -n "$COMMITS" ]] || COMMITS="No commit messages available."
+          [[ -n "$CHANGES" ]] || CHANGES="No file change summary available."
+
+          GENERATED=false
+          if [[ -n "$API_KEY" ]]; then
+            PROMPT="$(printf '%s\n' "Create concise, accurate GitHub release notes for $APP." "Tag: $TAG_NAME" 'Use only the evidence below. Do not invent features, fixes, metrics, tests, or migration steps. Return only valid JSON with non-empty string properties title and description. The description must be Markdown.' '' 'Commits:' "$COMMITS" '' 'Changed files:' "$CHANGES")"
+            jq -n --arg prompt "$PROMPT" '{contents:[{parts:[{text:$prompt}]}],generationConfig:{responseMimeType:"application/json"}}' > "$RUNNER_TEMP/request.json"
+            CODE="$(curl -sS -o "$RUNNER_TEMP/response.json" -w '%{http_code}' -H 'Content-Type: application/json' -X POST "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent?key=$API_KEY" --data-binary @"$RUNNER_TEMP/request.json")"
             if [[ "$CODE" == 2* ]] && jq -e '.candidates[0].content.parts | map(.text // "") | join("") | fromjson | (.title | type == "string" and length > 0) and (.description | type == "string" and length > 0)' "$RUNNER_TEMP/response.json" >/dev/null 2>&1; then
               RESULT="$(jq -er '.candidates[0].content.parts | map(.text // "") | join("") | fromjson' "$RUNNER_TEMP/response.json")"
               jq -er '.title' <<< "$RESULT" > "$RUNNER_TEMP/title.txt"
@@ -627,6 +680,14 @@ jobs:
               printf '## Source\n\nGenerated from commit `%s` on branch `%s`.\n' "$TARGET_SHA" "$PRODUCTION_BRANCH"
             } > "$RUNNER_TEMP/notes.md"
             printf '%s %s\n' "$APP" "$TAG_NAME" > "$RUNNER_TEMP/title.txt"
+            else
+              echo "::warning::Gemini release-note generation failed (HTTP $CODE); using verified Git history instead."
+            fi
+          fi
+
+          if [[ "$GENERATED" != true ]]; then
+            printf '%s %s\n' "$APP" "$TAG_NAME" > "$RUNNER_TEMP/title.txt"
+            printf '## Changes\n\n%s\n\n## File summary\n\n%s\n\n> Notes generated from Git history.\n' "$COMMITS" "$CHANGES" > "$RUNNER_TEMP/notes.md"
           fi
 
       - name: Create and publish GitHub Release
